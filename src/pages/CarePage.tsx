@@ -1,12 +1,20 @@
 import { useEffect, useState } from 'react'
 import { confirmDialog } from '../confirm'
-import { supabase, todayStr, fmtClock, fmtDateFull, stamp, nowHHMM, CareEvent } from '../supabase'
+import { supabase, todayStr, fmtClock, fmtDateFull, stamp, nowHHMM, CareEvent, PowderLog } from '../supabase'
 import { useToast } from '../toast'
 import DayNav, { shiftDay } from '../DayNav'
 import UtiWatch, { URINE_FLAGS } from '../UtiWatch'
 
 const BM_SIZES = ['Small', 'Medium', 'Large']
 const BM_TYPES = ['Normal', 'Soft', 'Loose', 'Diarrhea', 'Hard', 'Watery']
+// Saved as their own 'bowel_symptom' event so they can be logged with or
+// without a BM and never change the BM count.
+const BOWEL_SYMPTOMS = [
+  'Belly pain', 'Rectal pressure', 'Bloating', 'Straining', "Urge but couldn't go",
+  'Still feels full after going', 'Stool leakage',
+]
+const BOWEL_POWDERS = ['Fiber', 'MiraLAX']
+const POWDER_AMOUNTS = ['½ tsp', '1 tsp', '2 tsp', '½ tbsp', '1 tbsp']
 const URINE_COLORS = ['Clear', 'Pale Yellow', 'Dark Yellow', 'Amber', 'Orange', 'Pink/Red', 'Brown']
 // Accidents are split awake vs asleep because nearly all of hers happen while
 // she is asleep — she makes it to the bathroom during the day — and the two
@@ -49,17 +57,22 @@ export default function CarePage({ nameOf }: { nameOf: (e: string) => string }) 
   const [bathParts, setBathParts] = useState<string[] | null>(null)
   const [bmSize, setBmSize] = useState('Medium')
   const [bmType, setBmType] = useState('Normal')
+  const [bowelSyms, setBowelSyms] = useState<string[]>([])
+  const [powderItem, setPowderItem] = useState<string | null>(null)
+  const [powders, setPowders] = useState<PowderLog[]>([])
   const [footRub, setFootRub] = useState(false)
 
   async function load() {
-    const [e, bm] = await Promise.all([
+    const [e, bm, pw] = await Promise.all([
       supabase.from('care_events').select('*').eq('event_date', date).order('created_at'),
       // Rolling 7 days ending on the day being viewed, this day included.
       supabase.from('care_events').select('id', { count: 'exact', head: true })
         .eq('kind', 'bm').gte('event_date', shiftDay(date, -6)).lte('event_date', date),
+      supabase.from('powder_logs').select('*').eq('log_date', date).in('item', BOWEL_POWDERS).order('created_at'),
     ])
     setEvents(e.data ?? [])
     setBmWeek(bm.count ?? 0)
+    setPowders(pw.data ?? [])
   }
 
   useEffect(() => {
@@ -70,6 +83,24 @@ export default function CarePage({ nameOf }: { nameOf: (e: string) => string }) 
       .subscribe()
     return () => { supabase.removeChannel(ch) }
   }, [date])
+
+  async function logBm() {
+    await addEvent('bm', `${bmSize} · ${bmType}`, 'BM logged ✓')
+    if (bowelSyms.length > 0) await addEvent('bowel_symptom', bowelSyms.join(', '), 'BM + symptoms logged ✓')
+    setBowelSyms([])
+  }
+
+  async function logBowelSymptomsOnly() {
+    await addEvent('bowel_symptom', bowelSyms.join(', '), 'Bowel symptoms logged ✓')
+    setBowelSyms([])
+  }
+
+  async function logPowder(item: string, amount: string) {
+    await supabase.from('powder_logs').insert({ item, amount, log_date: date, ...stamp(date, time, timeEdited) })
+    toast.show(`${item} ${amount} logged ✓`)
+    setPowderItem(null)
+    load()
+  }
 
   async function addEvent(kind: CareEvent['kind'], detail: string, msg: string) {
     await supabase.from('care_events').insert({ event_date: date, kind, detail, ...stamp(date, time, timeEdited) })
@@ -149,8 +180,50 @@ export default function CarePage({ nameOf }: { nameOf: (e: string) => string }) 
         <div className="chips" style={{ marginBottom: 10 }}>
           {BM_TYPES.map((t) => <button key={t} className={`chip ${bmType === t ? 'on' : ''}`} onClick={() => setBmType(t)}>{t}</button>)}
         </div>
-        <button onClick={() => addEvent('bm', `${bmSize} · ${bmType}`, 'BM logged ✓')}>Log BM</button>
+        <label>Bowel symptoms (optional — tap any that apply)</label>
+        <div className="chips" style={{ marginBottom: 10 }}>
+          {BOWEL_SYMPTOMS.map((b) => (
+            <button key={b} className={`chip ${bowelSyms.includes(b) ? 'on' : ''}`}
+              onClick={() => setBowelSyms(bowelSyms.includes(b) ? bowelSyms.filter((x) => x !== b) : [...bowelSyms, b])}>{b}</button>
+          ))}
+        </div>
+        <div className="row">
+          <button className="grow" onClick={logBm}>Log BM{bowelSyms.length > 0 ? ' + symptoms' : ''}</button>
+          {bowelSyms.length > 0 && (
+            <button className="secondary" onClick={logBowelSymptomsOnly}>Symptoms only (no BM)</button>
+          )}
+        </div>
         <EventList kind="bm" />
+        <EventList kind="bowel_symptom" />
+
+        <label style={{ marginTop: 12 }}>Fiber / MiraLAX given</label>
+        <div className="chips" style={{ marginBottom: 6 }}>
+          {BOWEL_POWDERS.map((p) => (
+            <button key={p} className={`chip ${powderItem === p ? 'on' : ''}`} onClick={() => setPowderItem(powderItem === p ? null : p)}>{p}</button>
+          ))}
+        </div>
+        {powderItem && (
+          <div className="chips" style={{ marginBottom: 6 }}>
+            {POWDER_AMOUNTS.map((a) => <button key={a} className="chip" onClick={() => logPowder(powderItem, a)}>{a}</button>)}
+          </div>
+        )}
+        {powders.map((p) => (
+          <div className="feed-item" key={p.id}>
+            <span>{p.item} {p.amount} <span className="faint">{fmtClock(p.created_at)} · {nameOf(p.created_by)}</span></span>
+            <button className="danger" aria-label="Remove" onClick={() => del('powder_logs', p.id)}>✕</button>
+          </div>
+        ))}
+
+        <details style={{ marginTop: 12 }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 'bold' }}>💡 Caregiver tips</summary>
+          <ul style={{ margin: '8px 0 0', paddingLeft: 18, lineHeight: 1.5 }}>
+            <li><b>Normal or soft stool, comfortable:</b> continue her prescribed daily fiber. MiraLAX is as needed.</li>
+            <li><b>Hard stool or straining:</b> log it and follow her clinician's as-needed MiraLAX instructions.</li>
+            <li><b>Mushy or loose stool:</b> skip as-needed MiraLAX. Call the nurse if leakage repeats or belly pain, bloating or rectal pressure persists.</li>
+            <li><b>Constant or severe belly pain, vomiting, blood in stool, or can't pass gas:</b> seek urgent medical care.</li>
+          </ul>
+          <div className="faint" style={{ marginTop: 6 }}>The MiraLAX label says to check with a doctor before using it when there is belly pain.</div>
+        </details>
       </div>
 
       <div className="sec sec-yellow">
