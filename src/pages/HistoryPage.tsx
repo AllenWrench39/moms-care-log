@@ -12,7 +12,7 @@ import { useToast } from '../toast'
 type Kind =
   | 'vital' | 'symptom' | 'meal' | 'fluid' | 'note'
   | 'given' | 'held' | 'prn' | 'powder'
-  | 'bm' | 'urine' | 'urine_symptom' | 'pad' | 'hygiene' | 'cleaning' | 'pill_fill'
+  | 'bm' | 'bowel_symptom' | 'urine' | 'urine_symptom' | 'pad' | 'hygiene' | 'cleaning' | 'pill_fill'
   | 'pt'
 
 type Entry = {
@@ -34,6 +34,7 @@ type PrnLog = { id: string; name: string; dose: string | null; reason: string | 
 const KIND: Record<Kind, { icon: string; label: string; group: string; tone: string }> = {
   symptom:       { icon: '⚠️', label: 'Symptom',         group: 'Symptoms',          tone: 'red' },
   urine_symptom: { icon: '🚽', label: 'Urinary symptom', group: 'Urinary symptoms',  tone: 'red' },
+  bowel_symptom: { icon: '💩', label: 'Bowel symptom',   group: 'Bowel symptoms',    tone: 'red' },
   held:          { icon: '⏸', label: 'Med held',        group: 'Meds held',         tone: 'red' },
   vital:         { icon: '📊', label: 'Vital',           group: 'Vitals',            tone: 'green' },
   given:         { icon: '💊', label: 'Med given',       group: 'Meds given',        tone: 'green' },
@@ -54,13 +55,13 @@ const KIND_ORDER = Object.keys(KIND) as Kind[]
 
 const FILTERS: { id: string; label: string; test: (e: Entry) => boolean }[] = [
   { id: 'all',      label: 'All',            test: () => true },
-  { id: 'symptoms', label: '⚠️ Symptoms',    test: (e) => e.kind === 'symptom' || e.kind === 'urine_symptom' },
+  { id: 'symptoms', label: '⚠️ Symptoms',    test: (e) => ['symptom', 'urine_symptom', 'bowel_symptom'].includes(e.kind) },
   { id: 'held',     label: '⏸ Held / skipped', test: (e) => e.kind === 'held' || (e.kind === 'powder' && !!e.bad) },
   { id: 'meds',     label: '💊 Meds',        test: (e) => ['given', 'held', 'prn', 'powder'].includes(e.kind) },
   { id: 'vitals',   label: '📊 Vitals',      test: (e) => e.kind === 'vital' },
   { id: 'meals',    label: '🍽 Meals',       test: (e) => e.kind === 'meal' },
   { id: 'fluids',   label: '💧 Fluids',      test: (e) => e.kind === 'fluid' },
-  { id: 'bathroom', label: '🚽 Bathroom',    test: (e) => ['bm', 'urine', 'pad'].includes(e.kind) },
+  { id: 'bathroom', label: '🚽 Bathroom',    test: (e) => ['bm', 'bowel_symptom', 'urine', 'pad'].includes(e.kind) },
   { id: 'care',     label: '🛁 Care',        test: (e) => ['hygiene', 'cleaning', 'pill_fill'].includes(e.kind) },
   { id: 'pt',       label: '🏋️ PT',          test: (e) => e.kind === 'pt' },
   { id: 'notes',    label: '📝 Notes',       test: (e) => e.kind === 'note' },
@@ -181,7 +182,7 @@ export default function HistoryPage({ nameOf, family, readOnly }: {
       ...pw.map((x): Entry => ({ key: 'w' + x.id, id: x.id, kind: 'powder', date: x.log_date, at: x.created_at, by: x.created_by,
         text: x.amount === POWDER_SKIPPED ? `${x.item} — skipped` : `${x.item} ${x.amount}`, bad: x.amount === POWDER_SKIPPED })),
       ...c.filter((x) => x.kind in KIND).map((x): Entry => ({ key: 'c' + x.id, id: x.id, kind: x.kind as Kind, date: x.event_date, at: x.created_at, by: x.created_by,
-        text: x.detail, bad: x.kind === 'urine_symptom' })),
+        text: x.detail, bad: x.kind === 'urine_symptom' || x.kind === 'bowel_symptom' })),
       ...p.map((x): Entry => ({ key: 'p' + x.id, id: x.id, kind: 'pt', date: x.log_date, at: x.created_at, by: x.created_by,
         text: ptText(x) })),
     ]
