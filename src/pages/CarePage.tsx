@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { confirmDialog } from '../confirm'
-import { supabase, todayStr, fmtClock, fmtDateFull, stamp, nowHHMM, CareEvent, PowderLog } from '../supabase'
+import { supabase, todayStr, fmtClock, fmtDateFull, stamp, nowHHMM, CareEvent } from '../supabase'
 import { useToast } from '../toast'
 import DayNav, { shiftDay } from '../DayNav'
 import UtiWatch, { URINE_FLAGS } from '../UtiWatch'
@@ -13,8 +13,7 @@ const BOWEL_SYMPTOMS = [
   'Belly pain', 'Rectal pressure', 'Bloating', 'Straining', "Urge but couldn't go",
   'Still feels full after going', 'Stool leakage',
 ]
-const BOWEL_POWDERS = ['Fiber', 'MiraLAX']
-const POWDER_AMOUNTS = ['½ tsp', '1 tsp', '2 tsp', '½ tbsp', '1 tbsp']
+
 const URINE_COLORS = ['Clear', 'Pale Yellow', 'Dark Yellow', 'Amber', 'Orange', 'Pink/Red', 'Brown']
 // Accidents are split awake vs asleep because nearly all of hers happen while
 // she is asleep — she makes it to the bathroom during the day — and the two
@@ -58,21 +57,17 @@ export default function CarePage({ nameOf }: { nameOf: (e: string) => string }) 
   const [bmSize, setBmSize] = useState('Medium')
   const [bmType, setBmType] = useState('Normal')
   const [bowelSyms, setBowelSyms] = useState<string[]>([])
-  const [powderItem, setPowderItem] = useState<string | null>(null)
-  const [powders, setPowders] = useState<PowderLog[]>([])
   const [footRub, setFootRub] = useState(false)
 
   async function load() {
-    const [e, bm, pw] = await Promise.all([
+    const [e, bm] = await Promise.all([
       supabase.from('care_events').select('*').eq('event_date', date).order('created_at'),
       // Rolling 7 days ending on the day being viewed, this day included.
       supabase.from('care_events').select('id', { count: 'exact', head: true })
         .eq('kind', 'bm').gte('event_date', shiftDay(date, -6)).lte('event_date', date),
-      supabase.from('powder_logs').select('*').eq('log_date', date).in('item', BOWEL_POWDERS).order('created_at'),
     ])
     setEvents(e.data ?? [])
     setBmWeek(bm.count ?? 0)
-    setPowders(pw.data ?? [])
   }
 
   useEffect(() => {
@@ -93,13 +88,6 @@ export default function CarePage({ nameOf }: { nameOf: (e: string) => string }) 
   async function logBowelSymptomsOnly() {
     await addEvent('bowel_symptom', bowelSyms.join(', '), 'Bowel symptoms logged ✓')
     setBowelSyms([])
-  }
-
-  async function logPowder(item: string, amount: string) {
-    await supabase.from('powder_logs').insert({ item, amount, log_date: date, ...stamp(date, time, timeEdited) })
-    toast.show(`${item} ${amount} logged ✓`)
-    setPowderItem(null)
-    load()
   }
 
   async function addEvent(kind: CareEvent['kind'], detail: string, msg: string) {
@@ -195,24 +183,6 @@ export default function CarePage({ nameOf }: { nameOf: (e: string) => string }) 
         </div>
         <EventList kind="bm" />
         <EventList kind="bowel_symptom" />
-
-        <label style={{ marginTop: 12 }}>Fiber / MiraLAX given</label>
-        <div className="chips" style={{ marginBottom: 6 }}>
-          {BOWEL_POWDERS.map((p) => (
-            <button key={p} className={`chip ${powderItem === p ? 'on' : ''}`} onClick={() => setPowderItem(powderItem === p ? null : p)}>{p}</button>
-          ))}
-        </div>
-        {powderItem && (
-          <div className="chips" style={{ marginBottom: 6 }}>
-            {POWDER_AMOUNTS.map((a) => <button key={a} className="chip" onClick={() => logPowder(powderItem, a)}>{a}</button>)}
-          </div>
-        )}
-        {powders.map((p) => (
-          <div className="feed-item" key={p.id}>
-            <span>{p.item} {p.amount} <span className="faint">{fmtClock(p.created_at)} · {nameOf(p.created_by)}</span></span>
-            <button className="danger" aria-label="Remove" onClick={() => del('powder_logs', p.id)}>✕</button>
-          </div>
-        ))}
 
         <details style={{ marginTop: 12 }}>
           <summary style={{ cursor: 'pointer', fontWeight: 'bold' }}>💡 Caregiver tips</summary>
