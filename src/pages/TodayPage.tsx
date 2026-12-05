@@ -12,6 +12,7 @@ import { PillFillBanner } from '../PillFill'
 import { PickupBanner } from './PickupsPage'
 import ApptBanner from '../ApptBanner'
 import VitalsEntry from '../VitalsEntry'
+import { askOther, isOther } from '../other'
 
 const VITALS: { kind: string; label: string; ph: string }[] = [
   { kind: 'bp', label: 'Blood Pressure', ph: '120/80' },
@@ -448,7 +449,9 @@ export default function TodayPage({ nameOf, myEmail, onOpenMeds }: {
         <div className="faint" style={{ margin: '3px 0 9px' }}>{totalOz}/{FLUID_GOAL_OZ} oz goal</div>
         <div className="chips" style={{ marginBottom: 9 }}>
           {FLUID_TYPES.map((t) => (
-            <button key={t} className={`chip ${fluidType === t ? 'on-blue' : ''}`} onClick={() => setFluidType(t)}>{t}</button>
+            <button key={t} className={`chip ${fluidType === t || (t === 'Other' && isOther(fluidType)) ? 'on-blue' : ''}`}
+              onClick={() => { if (t !== 'Other') return setFluidType(t); const o = askOther('drink'); if (o) setFluidType(o) }}>
+              {t === 'Other' && isOther(fluidType) ? fluidType : t}</button>
           ))}
         </div>
         <div className="chips" style={{ marginBottom: 9 }}>

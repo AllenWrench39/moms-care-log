@@ -6,6 +6,7 @@ import { useToast } from '../toast'
 import DayNav from '../DayNav'
 import PillFillCard from '../PillFill'
 import PrnMeds from '../PrnMeds'
+import { askOther } from '../other'
 
 const POWDER_AMOUNTS = ['½ tsp', '1 tsp', '2 tsp', '½ tbsp', '1 tbsp', '2 tbsp']
 export const POWDER_SKIPPED = 'Skipped'
@@ -371,7 +372,11 @@ export default function MedsPage({ nameOf }: { nameOf: (e: string) => string }) 
             <div className="muted" style={{ marginBottom: 12 }}>Why is this dose being held?</div>
             <div className="chips" style={{ marginBottom: 14 }}>
               {HOLD_REASONS.map((r) => (
-                <button key={r} className="chip" onClick={() => { hold(holdTarget.med, holdTarget.time, r); setHoldTarget(null) }}>{r}</button>
+                <button key={r} className="chip" onClick={() => {
+                  const reason = r === 'Other' ? askOther('reason') : r
+                  if (!reason) return
+                  hold(holdTarget.med, holdTarget.time, reason); setHoldTarget(null)
+                }}>{r}</button>
               ))}
             </div>
             <button className="secondary" style={{ width: '100%' }} onClick={() => setHoldTarget(null)}>Cancel</button>

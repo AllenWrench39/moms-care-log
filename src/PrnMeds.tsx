@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { confirmDialog } from './confirm'
 import { supabase, todayStr, fmtClock, fmtDateFull, stamp, weekBounds } from './supabase'
 import { useToast } from './toast'
+import { askOther, isOther } from './other'
 
 // As-needed medicines and short courses live apart from the daily schedule:
 // adding them there would mark every unneeded day as a missed dose.
@@ -339,8 +340,10 @@ export default function PrnMeds({ nameOf, time, timeEdited, date = todayStr() }:
             <label>Why? (optional)</label>
             <div className="chips" style={{ marginBottom: 16 }}>
               {REASONS.map((r) => (
-                <button key={r} className={`chip ${giving.reason === r ? 'on' : ''}`}
-                  onClick={() => setGiving({ ...giving, reason: giving.reason === r ? null : r })}>{r}</button>
+                <button key={r} className={`chip ${giving.reason === r || (r === 'Other' && isOther(giving.reason)) ? 'on' : ''}`}
+                  onClick={() => setGiving({ ...giving, reason: r === 'Other'
+                    ? (isOther(giving.reason) ? null : askOther('reason'))
+                    : giving.reason === r ? null : r })}>{r === 'Other' && isOther(giving.reason) ? giving.reason : r}</button>
               ))}
             </div>
 

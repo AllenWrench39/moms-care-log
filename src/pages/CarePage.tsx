@@ -4,6 +4,7 @@ import { supabase, todayStr, fmtClock, fmtDateFull, stamp, nowHHMM, CareEvent } 
 import { useToast } from '../toast'
 import DayNav, { shiftDay } from '../DayNav'
 import UtiWatch, { URINE_FLAGS } from '../UtiWatch'
+import { askOther, isOther } from '../other'
 
 const BM_SIZES = ['Small', 'Medium', 'Large']
 const BM_TYPES = ['Normal', 'Soft', 'Loose', 'Diarrhea', 'Hard', 'Watery']
@@ -286,10 +287,15 @@ export default function CarePage({ nameOf }: { nameOf: (e: string) => string }) 
             <div className="muted" style={{ marginBottom: 12 }}>What got cleaned? Tap all that apply.</div>
             <div className="chips" style={{ marginBottom: 16 }}>
               {BATHROOM_PARTS.map((b) => (
-                <button key={b} className={`chip ${bathParts.includes(b) ? 'on' : ''}`}
-                  onClick={() => setBathParts(bathParts.includes(b)
-                    ? bathParts.filter((x) => x !== b)
-                    : [...bathParts, b])}>{b}</button>
+                <button key={b} className={`chip ${bathParts.includes(b) || (b === 'Other' && bathParts.some(isOther)) ? 'on' : ''}`}
+                  onClick={() => {
+                    if (b === 'Other') {
+                      if (bathParts.some(isOther)) setBathParts(bathParts.filter((x) => !isOther(x)))
+                      else { const t = askOther('cleaning'); if (t) setBathParts([...bathParts, t]) }
+                      return
+                    }
+                    setBathParts(bathParts.includes(b) ? bathParts.filter((x) => x !== b) : [...bathParts, b])
+                  }}>{b === 'Other' ? bathParts.find(isOther) ?? b : b}</button>
               ))}
             </div>
             <div className="row">
