@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { confirmDialog } from './confirm'
 import { supabase, stamp } from './supabase'
+import { askOther, isOther } from './other'
 
 // Pain and mood were free text, so the log holds things like "4 legs and feet
 // hurting" and 53 one-off mood words. Fixed choices make both countable.
@@ -164,8 +165,10 @@ export default function VitalsEntry({ date, time, timeEdited, onSaved, toast }: 
                     <label>Where?</label>
                     <div className="chips" style={{ marginBottom: 12 }}>
                       {PAIN_SITES.map((p) => (
-                        <button key={p} className={`chip ${painSite === p ? 'on' : ''}`}
-                          onClick={() => setPainSite(painSite === p ? null : p)}>{p}</button>
+                        <button key={p} className={`chip ${painSite === p || (p === 'Other' && isOther(painSite)) ? 'on' : ''}`}
+                          onClick={() => p === 'Other'
+                            ? setPainSite(isOther(painSite) ? null : askOther('pain spot'))
+                            : setPainSite(painSite === p ? null : p)}>{p === 'Other' && isOther(painSite) ? painSite : p}</button>
                       ))}
                     </div>
                   </>
