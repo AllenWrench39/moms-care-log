@@ -11,8 +11,8 @@ const BM_TYPES = ['Normal', 'Soft', 'Loose', 'Diarrhea', 'Hard', 'Watery']
 // Saved as their own 'bowel_symptom' event so they can be logged with or
 // without a BM and never change the BM count.
 const BOWEL_SYMPTOMS = [
-  'Belly pain', 'Rectal pressure', 'Bloating', 'Straining', "Urge but couldn't go",
-  'Still feels full after going', 'Stool leakage',
+  'Belly pain', 'Bloating', 'Rectal pressure', 'Still feels full after going', 'Stool leakage', 'Straining',
+  "Urge but couldn't go",
 ]
 
 const URINE_COLORS = ['Clear', 'Pale Yellow', 'Dark Yellow', 'Amber', 'Orange', 'Pink/Red', 'Brown']
@@ -20,10 +20,9 @@ const URINE_COLORS = ['Clear', 'Pale Yellow', 'Dark Yellow', 'Amber', 'Orange', 
 // she is asleep — she makes it to the bathroom during the day — and the two
 // mean different things to a doctor.
 const URINE_SYMPTOMS = [
-  'Accident while sleeping', 'Accident while awake',
-  'Burning', 'Urgency', 'Frequency', 'Straining', 'Only a little came out',
-  'Holding it / could not go', 'Pain when going', 'Back pain',
-  'Leaning left/right too heavily',
+  'Accident while awake', 'Accident while sleeping', 'Back pain', 'Burning', 'Frequency',
+  'Holding it / could not go', 'Leaning left/right too heavily', 'Only a little came out', 'Pain when going',
+  'Straining', 'Urgency',
 ]
 const PAD_TYPES = ['Bed/Chair Pad', 'Pamper Pad']
 const DAMPNESS = ['Dry', 'Damp', 'Wet', 'Soaked']

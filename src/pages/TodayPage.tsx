@@ -28,9 +28,9 @@ const VITALS: { kind: string; label: string; ph: string }[] = [
 const VITAL_LABEL: Record<string, string> = Object.fromEntries(VITALS.map((v) => [v.kind, v.label]))
 
 export const SYMPTOMS = [
-  'Nausea', 'Vomiting', 'Diarrhea', 'Constipation', 'Cramping', 'Dizziness', 'Shortness of breath',
-  'Chest pain', 'Confusion', 'Fatigue', 'Swelling', 'Fall', 'No appetite',
-  'Poor sleep', 'Headache', 'Weakness', 'Hemorrhoids', 'Coughing',
+  'Chest pain', 'Confusion', 'Constipation', 'Coughing', 'Cramping', 'Diarrhea', 'Dizziness', 'Fall',
+  'Fatigue', 'Headache', 'Hemorrhoids', 'Nausea', 'No appetite', 'Poor sleep', 'Shortness of breath',
+  'Swelling', 'Vomiting', 'Weakness',
 ]
 
 export const DIARRHEA_WARNING =
